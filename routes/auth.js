@@ -65,17 +65,45 @@ router.post("/login", async (req, res) => {
     try {
         const { email, password } = req.body;
 
-        //check if email and password is poresent 
+        //check if email and password is present 
         if (!email || !password) {
-            return res.status(400).json{
-                error: "email and password is required"
-            }
+            return res.status(400).json({
+                error: "email and password is required",
+            })
         }
 
+        const userList = readUsers();
+        const userExists = userList.find(u => u.email === email)
 
+        if (!userExists) {
+            return res.status(401).json({
+                error: "put valid email"
+            })
+        }
 
+        //validate password
+
+        const isValidPassword = await bcrypt.compare(password, userExists.password)
+
+        if (!isValidPassword) {
+            return res.status(401).json({
+                error: "invalid credentials"
+            })
+        }
+
+        const genToken = 'fake-jwt-token' + userExists.id;
+        res.status(200).json({
+            message: "login successfull",
+            token: genToken,
+            messgae: {
+                id: userExists.id,
+                name: userExists.name,
+            }
+        })
     } catch (error) {
-
+        res.status(500).json({
+            error: "server error",
+        })
     }
 })
 module.exports = router;
